@@ -44,7 +44,7 @@ def random_genome(bounds, rng):
 
 
 def hill_climb(fitness, violation, bounds, constraint, budget, seed):
-    """Random-restart hill climbing. TODO: implement"""
+    """Random-restart hill climbing."""
     rng = random.Random(seed)
     widths = [high - low for low, high in bounds]
 

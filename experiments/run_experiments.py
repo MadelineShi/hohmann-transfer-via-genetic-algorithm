@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))  # find
 
 from orbits import (R_EARTH, R_MIN, hohmann_dv, hohmann_burns, transfer_dv, burn_transfer_dv,
                     geometric_violation, burn_violation)
+from search import hill_climb
 
 # The textbook problem: 400 km to 800 km (Bate et al., p. 135)
 R1 = R_EARTH + 400  # start orbit radius (km)
@@ -228,6 +229,7 @@ def main_experiment():
         Saves a log per run and the summary file
     """
 
+    os.makedirs(RESULTS_DIR, exist_ok=True) # add results here before added in path
     summary_path = os.path.join(RESULTS_DIR, "..", "summary.csv")
 
     with open(summary_path, "w", newline="") as file:
@@ -240,8 +242,15 @@ def main_experiment():
                     for seed in SEEDS:
                         fitness, violation, bounds = get_encoding(encoding)
 
-                        # Stand-in until Madeline's run_ga and run_hill_climb exist
-                        best_genome, best_fitness, history = random_search(
+                        # Stand-in until Madeline's run_ga and run_hill_climb exist ✅
+                        # Pick the search method (random search stands in for the GA for now)
+                        if method == "hill_climb":
+                            search = hill_climb
+                        else:
+                            search = random_search
+
+
+                        best_genome, best_fitness, history = search(
                             fitness, violation, bounds, constraint, BUDGET, seed)
                         
                         save_log(method, encoding, constraint, seed, history)
@@ -250,4 +259,5 @@ def main_experiment():
                         print(method, encoding, constraint, seed, round(best_fitness, 4))
 
 
-main_experiment()
+if __name__ == "__main__":
+    main_experiment()
