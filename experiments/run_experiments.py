@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))  # find
 
 from orbits import (R_EARTH, R_MIN, hohmann_dv, hohmann_burns, transfer_dv, burn_transfer_dv,
                     geometric_violation, burn_violation)
+from search import hill_climb, run_ga
 
 # The textbook problem: 400 km to 800 km (Bate et al., p. 135)
 R1 = R_EARTH + 400  # start orbit radius (km)
@@ -33,6 +34,9 @@ CONSTRAINTS = ["clamp", "penalty"]
 
 # Where the logs go: results/runs/
 RESULTS_DIR = os.path.join(os.path.dirname(__file__), "..", "results", "runs")
+
+# Where the GA's per-generation populations go: results/populations/
+POPULATIONS_DIR = os.path.join(os.path.dirname(__file__), "..", "results", "populations")
 
 def geometric_genome_fitness(genome):
     """
@@ -196,6 +200,41 @@ def save_log(method, encoding, constraint, seed, history):
 
     return path
 
+
+def save_populations(encoding, constraint, seed, populations):
+    """
+    Save every generation of one GA run to a CSV file in results/populations/.
+
+    Parameters
+    ----------
+        encoding: str
+            "geometric" or "burn"
+        constraint: str
+            "clamp" or "penalty"
+        seed: int
+            the run's random seed
+        populations: list of lists of genomes
+            every generation's individuals, from run_ga
+    Returns
+    -------
+    path: str
+        where the file was saved
+    """
+    os.makedirs(POPULATIONS_DIR, exist_ok=True)
+
+    filename = f"ga_{encoding}_{constraint}_seed{seed}.csv"
+    path = os.path.join(POPULATIONS_DIR, filename)
+
+    with open(path, "w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(["generation", "gene_1", "gene_2"])  # header row
+        for generation, population in enumerate(populations):
+            for genome in population:
+                writer.writerow([generation, genome[0], genome[1]])  # one row per individual
+
+    return path
+
+
 def get_encoding(encoding):
     """
     Get the fitness function, violation function and bounds for an encoding
@@ -228,6 +267,7 @@ def main_experiment():
         Saves a log per run and the summary file
     """
 
+    os.makedirs(RESULTS_DIR, exist_ok=True) # add results here before added in path
     summary_path = os.path.join(RESULTS_DIR, "..", "summary.csv")
 
     with open(summary_path, "w", newline="") as file:
@@ -240,9 +280,13 @@ def main_experiment():
                     for seed in SEEDS:
                         fitness, violation, bounds = get_encoding(encoding)
 
-                        # Stand-in until Madeline's run_ga and run_hill_climb exist
-                        best_genome, best_fitness, history = random_search(
-                            fitness, violation, bounds, constraint, BUDGET, seed)
+                        if method == "hill_climb":
+                            best_genome, best_fitness, history = hill_climb(
+                                fitness, violation, bounds, constraint, BUDGET, seed)
+                        else:
+                            best_genome, best_fitness, history, populations = run_ga(
+                                fitness, violation, bounds, constraint, BUDGET, seed)
+                            save_populations(encoding, constraint, seed, populations)
                         
                         save_log(method, encoding, constraint, seed, history)
                         success = abs(best_fitness - HOHMANN_DV) < SUCCESS_TOLERANCE
@@ -250,4 +294,5 @@ def main_experiment():
                         print(method, encoding, constraint, seed, round(best_fitness, 4))
 
 
-main_experiment()
+if __name__ == "__main__":
+    main_experiment()
