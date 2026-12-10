@@ -293,3 +293,52 @@ def burn_violation(dv_t, dv_r, r1, r2, mu = MU_EARTH):
     if r_p < R_MIN:                         
         violation += R_MIN - r_p
     return violation
+
+def bielliptic_burns(r1, r2, r_b, mu = MU_EARTH):
+    """
+    The three burns of a bi-elliptic transfer from r1 to r2, going out
+    to r_b (beyond r2) and coming back in.
+
+    Parameters
+    ----------
+        r1: float
+            radius of starting circular orbit in km
+        r2: float
+            radius of target circular orbit in km
+        r_b: float
+            overshoot radius, the farthest point of both ellipses, in km (r_b >= r2)
+        mu: float
+            gravitational parameter of the central body in km^3/s^2
+    Returns
+    -------
+    (dv1, dv2, dv3): the three burns in km/s
+    """
+    a1 = (r1 + r_b) / 2 # ellipse 1: from r1 out to r_b
+    a2 = (r2 + r_b) / 2 # ellipse 2: from r_b back in to r2
+
+    dv1 = vis_viva(r1, a1, mu) - circular_speed(r1, mu) # burn 1: speed up onto ellipse 1
+    dv2 = vis_viva(r_b, a2, mu) - vis_viva(r_b, a1, mu) # burn 2: at r_b, switch to ellipse 2
+    dv3 = vis_viva(r2, a2, mu) - circular_speed(r2, mu) # burn 3: slow down onto the target circle
+    return dv1, dv2, dv3
+
+
+def bielliptic_dv(r1, r2, r_b, mu = MU_EARTH):
+    """
+    Total change in velocity of a bi-elliptic transfer (answer key for three burns).
+
+    Parameters
+    ----------
+        r1: float
+            radius of starting circular orbit in km
+        r2: float
+            radius of target circular orbit in km
+        r_b: float
+            overshoot radius in km (r_b >= r2)
+        mu: float
+            gravitational parameter of the central body in km^3/s^2
+    Returns
+    -------
+    total change in velocity of all three burns in km/s
+    """
+    dv1, dv2, dv3 = bielliptic_burns(r1, r2, r_b, mu)
+    return dv1 + dv2 + dv3

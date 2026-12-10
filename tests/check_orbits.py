@@ -1,7 +1,8 @@
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))  # let Python find orbits.py in src/
-from orbits import R_EARTH, circular_speed, vis_viva, hohmann_burns, hohmann_dv, transfer_dv, burn_transfer_dv
+from orbits import (R_EARTH, circular_speed, vis_viva, hohmann_burns, hohmann_dv,
+                    transfer_dv, burn_transfer_dv, bielliptic_burns, bielliptic_dv)
 
 # Orbits from textbook example (Bate et al., Section 3.4.2, 
 # p. 135)
@@ -90,3 +91,16 @@ check_costs_more("burn tilted outward", burn_transfer_dv(0.13, 0.03, R1, R2), HO
 
 # The book's rounded 0.1091 falls just short of R2, so it is infeasible
 print("rounded 0.1091 burn:", burn_transfer_dv(0.1091, 0, R1, R2))
+
+# Bi-elliptic transfer (three burns)
+
+# Check 1: with no overshoot (r_b = R2), it collapses into the Hohmann transfer
+check_speeds("bi-elliptic, r_b = R2", bielliptic_dv(R1, R2, R2), BATE_DV_TOTAL)
+
+# Check 2: small orbit ratio (5x): Hohmann should win
+R2_SMALL = 5 * R1
+check_costs_more("ratio 5: bi-elliptic", bielliptic_dv(R1, R2_SMALL, 3 * R2_SMALL), hohmann_dv(R1, R2_SMALL))
+
+# Check 3: large orbit ratio (20x): bi-elliptic should win, so Hohmann costs more
+R2_BIG = 20 * R1
+check_costs_more("ratio 20: Hohmann", hohmann_dv(R1, R2_BIG), bielliptic_dv(R1, R2_BIG, 5 * R2_BIG))
