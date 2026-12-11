@@ -104,3 +104,18 @@ check_costs_more("ratio 5: bi-elliptic", bielliptic_dv(R1, R2_SMALL, 3 * R2_SMAL
 # Check 3: large orbit ratio (20x): bi-elliptic should win, so Hohmann costs more
 R2_BIG = 20 * R1
 check_costs_more("ratio 20: Hohmann", hohmann_dv(R1, R2_BIG), bielliptic_dv(R1, R2_BIG, 5 * R2_BIG))
+
+# Switch points: where bi-elliptic starts to beat Hohmann
+
+# Check 4: ratio 11 (below 11.94): Hohmann wins even with a huge r_b
+R2_11 = 11 * R1
+check_costs_more("ratio 11: bi-elliptic", bielliptic_dv(R1, R2_11, 1000 * R2_11), hohmann_dv(R1, R2_11))
+
+# Check 5: ratio 12 (between 11.94 and 15.58): bi-elliptic wins only with a far r_b
+R2_12 = 12 * R1
+check_costs_more("ratio 12: Hohmann", hohmann_dv(R1, R2_12), bielliptic_dv(R1, R2_12, 100 * R2_12))
+check_costs_more("ratio 12: near r_b", bielliptic_dv(R1, R2_12, 2 * R2_12), hohmann_dv(R1, R2_12))
+
+# Check 6: ratio 16 (above 15.58): bi-elliptic wins even with a near r_b
+R2_16 = 16 * R1
+check_costs_more("ratio 16: Hohmann", hohmann_dv(R1, R2_16), bielliptic_dv(R1, R2_16, 2 * R2_16))
